@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tienda Minecraft - Jovenes Tecnicos</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+<style>
+body {
+    margin: 0;
+    font-family: 'Press Start 2P', cursive;
+    background: #0f172a url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAALEgAACxIB0t1+/AAAABx0RVh0U29mdHdhcmUAQWRvYmUgRmlyZXdvcmtzIENTN5uQZ7gAAAAGdFJOUwCQsP///wD/////AAAAAElFTkSuQmCC') repeat; /* Textura de hierba pixelada */
+    color: #e5e7eb;
+    font-size: 12px;
+    transition: background-color 0.3s, color 0.3s;
+}
+body.light-mode {
+    background: #f0f4f8 url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAALEgAACxIB0t1+/AAAABx0RVh0U29mdHdhcmUAQWRvYmUgRmlyZXdvcmtzIENTN5uQZ7gAAAAGdFJOUwCQsP///wD/////AAAAAElFTkSuQmCC') repeat;
+    color: #333;
+}
+header {
+    background: linear-gradient(to bottom, #16a34a, #15803d);
+    padding: 30px;
+    text-align: center;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+}
+#serverTitle {
+    color: #22c55e;
+    text-shadow: 2px 2px 4px #000, -2px -2px 4px #15803d; /* Efecto pixelado verde como en la imagen */
+    font-size: 24px;
+    margin-bottom: 20px;
+}
+#welcome {
+    font-size: 16px;
+    margin-top: 10px;
+}
+#searchInput {
+    width: 80%;
+    max-width: 400px;
+    padding: 8px;
+    margin: 10px auto;
+    display: block;
+    background: #1f2937;
+    color: #fff;
+    border: 1px solid #16a34a;
+    border-radius: 4px;
+}
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    background: #020617;
+    padding: 15px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+nav button {
+    background: #1f2937;
+    border: 2px solid #16a34a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+nav button:hover {
+    background: #16a34a;
+    transform: scale(1.05);
+}
+.container {
+    display: none;
+    padding: 20px;
+}
+.active {
+    display: block;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 20px;
+}
+.item {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 15px;
+    text-align: center;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+    transition: transform 0.2s;
+    cursor: pointer;
+    position: relative;
+}
+.item:hover {
+    transform: translateY(-5px);
+}
+.item img {
+    width: 64px;
+    height: 64px;
+    image-rendering: pixelated;
+    cursor: zoom-in;
+}
+.item img.zoomed {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: auto;
+    height: 80vh;
+    z-index: 1000;
+    background: rgba(0,0,0,0.8);
+    padding: 20px;
+}
+.tooltip {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1f2937;
+    color: #fff;
+    padding: 5px;
+    border-radius: 4px;
+    display: none;
+    z-index: 10;
+}
+.item:hover .tooltip {
+    display: block;
+}
+.price {
+    color: #22c55e;
+    font-weight: bold;
+    margin: 5px 0;
+}
+.item select {
+    width: 80%;
+    margin: 5px 0;
+    padding: 5px;
+    background: #1f2937;
+    color: #fff;
+    border: 1px solid #16a34a;
+    border-radius: 4px;
+}
+.item button {
+    background: #16a34a;
+    border: none;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+.item button:hover {
+    background: #15803d;
+}
+.item button.added {
+    animation: bounce 0.5s;
+}
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+    40% {transform: translateY(-10px);}
+    60% {transform: translateY(-5px);}
+}
+/* MODAL */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.8);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.modal.show {
+    display: block;
+    opacity: 1;
+}
+.modal-content {
+    background-color: #020617;
+    margin: 15% auto;
+    padding: 20px;
+    border: 1px solid #16a34a;
+    width: 80%;
+    max-width: 600px;
+    border-radius: 12px;
+    text-align: center;
+    transform: scale(0.9);
+    opacity: 0;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.modal.show .modal-content {
+    transform: scale(1);
+    opacity: 1;
+}
+.modal-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr); /* Simula inventario 9x3 */
+    gap: 5px;
+    margin: 10px 0;
+    background: #1e293b;
+    padding: 10px;
+    border-radius: 8px;
+}
+.modal-grid img {
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+}
+.close {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+}
+.close:hover {
+    color: #fff;
+    cursor: pointer;
+}
+.modal button.buy {
+    background: #22c55e;
+    border: none;
+    color: #000;
+    padding: 12px;
+    border-radius: 8px;
+    width: 100%;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+}
+.modal button.buy:hover {
+    background: #16a34a;
+}
+/* CARRITO */
+#cart {
+    position: fixed;
+    top: 0;
+    right: -320px;
+    width: 300px;
+    height: 100vh;
+    background: #020617;
+    padding: 20px;
+    transition: right 0.3s ease;
+    overflow-y: auto;
+    box-shadow: -4px 0 8px rgba(0,0,0,0.5);
+}
+#cart.open {
+    right: 0;
+}
+#openCart {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #16a34a;
+    border: none;
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    transition: transform 0.3s;
+    position: relative;
+}
+#openCart:hover {
+    transform: rotate(360deg);
+}
+#cartBadge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #ef4444;
+    color: #fff;
+    border-radius: 50%;
+    padding: 2px 6px;
+    font-size: 10px;
+}
+#closeCart {
+    background: #ef4444;
+    border: none;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 6px;
+    width: 100%;
+    cursor: pointer;
+}
+.cart-item {
+    font-size: 12px;
+    margin-bottom: 8px;
+    padding: 8px;
+    background: #1f2937;
+    border-radius: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.cart-item .remove {
+    color: #ef4444;
+    cursor: pointer;
+}
+.total {
+    font-weight: bold;
+    color: #22c55e;
+    margin: 10px 0;
+}
+.buy {
+    background: #22c55e;
+    border: none;
+    color: #000;
+    padding: 12px;
+    border-radius: 8px;
+    width: 100%;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+.buy:hover {
+    background: #16a34a;
+}
+#login input {
+    width: 80%;
+    max-width: 300px;
+    padding: 8px;
+    border-radius: 6px;
+    border: none;
+    margin-bottom: 10px;
+    background: #1f2937;
+    color: #fff;
+}
+#login button {
+    background: #16a34a;
+    border: none;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+#login button:hover {
+    background: #15803d;
+}
+footer {
+    text-align: center;
+    padding: 15px;
+    background: #020617;
+    margin-top: 20px;
+}
+.copy-btn, .wa-link {
+    background: #1f2937;
+    border: 1px solid #16a34a;
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin: 5px;
+    text-decoration: none;
+    display: inline-block;
+}
+.copy-btn:hover, .wa-link:hover {
+    background: #16a34a;
+}
+#payment_confirmation {
+    margin-top: 10px;
+}
+#confirm_checkbox {
+    margin-right: 5px;
+}
+#themeToggle {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    background: #1f2937;
+    border: 2px solid #16a34a;
+    color: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+#toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #22c55e;
+    color: #000;
+    padding: 10px 20px;
+    border-radius: 8px;
+    display: none;
+    z-index: 1000;
+}
+#recommendations {
+    margin-top: 20px;
+    padding: 10px;
+    background: #1e293b;
+    border-radius: 8px;
+}
+#recommendations h3 {
+    margin-bottom: 10px;
+}
+</style>
+</head>
+<body>
+<!-- LANDING LOGIN -->
+<section id="login" class="container active" style="text-align: center; padding-top: 100px;">
+<h1 id="serverTitle">JOVENES TECNICOS</h1>
+<p>Ingrese su nickname para entrar a la tienda</p>
+<input id="loginNick" placeholder="Nick del jugador">
+<button onclick="enterStore()">Entrar a la Tienda</button>
+</section>
+<!-- HEADER DE TIENDA (OCULTO INICIAL) -->
+<header id="storeHeader" style="display: none;">
+<h1>🟩 Tienda del Servidor jovenes tecnicos</h1>
+<p>Items Vanilla • PC • Pesos Argentinos</p>
+<p id="welcome"></p>
+<input id="searchInput" placeholder="Buscar items..." oninput="searchItems()">
+</header>
+<nav id="nav" style="display: none;">
+<button onclick="show('combat')">⚔️ Combate</button>
+<button onclick="show('minerals')">⛏️ Minerales</button>
+<button onclick="show('books')">📘 Libros</button>
+<button onclick="show('kits')">📦 Kits en Shulkers</button>
+<button onclick="show('food')">🍗 Comida</button>
+<button onclick="show('blocks')">🧱 Bloques</button>
+</nav>
+<button id="openCart" onclick="toggleCart()" style="display: none;">🛒 <span id="cartBadge">0</span></button>
+<button id="themeToggle" onclick="toggleTheme()">🌙</button>
+<!-- COMBATE -->
+<section id="combat" class="container" style="display: none;">
+<h2>⚔️ Combate (Diamante + Netherite)</h2>
+<div class="grid">
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_helmet.png"><p>Casco Diamante</p><p class="price">$950</p><span class="tooltip">Protección para la cabeza</span><button onclick="add('Casco Diamante',4000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_chestplate.png"><p>Pechera Diamante</p><p class="price">$1300</p><span class="tooltip">Protección para el torso</span><button onclick="add('Pechera Diamante',5000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_leggings.png"><p>Pantalones Diamante</p><p class="price">$1200</p><span class="tooltip">Protección para las piernas</span><button onclick="add('Pantalones Diamante',4800)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_boots.png"><p>Botas Diamante</p><p class="price">$900</p><span class="tooltip">Protección para los pies</span><button onclick="add('Botas Diamante',4200)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/netherite_helmet.png"><p>Casco Netherite</p><p class="price">$1800</p><span class="tooltip">Mejor protección</span><button onclick="add('Casco Netherite',9500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/netherite_chestplate.png"><p>Pechera Netherite</p><p class="price">$2300</p><span class="tooltip">Mejor protección</span><button onclick="add('Pechera Netherite',10000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/netherite_leggings.png"><p>Pantalones Netherite</p><p class="price">$2200</p><span class="tooltip">Mejor protección</span><button onclick="add('Pantalones Netherite',9800)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/netherite_boots.png"><p>Botas Netherite</p><p class="price">$1700</p><span class="tooltip">Mejor protección</span><button onclick="add('Botas Netherite',9000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_sword.png"><p>Espada Diamante</p><p class="price">$800</p><span class="tooltip">Arma melee</span><button onclick="add('Espada Diamante',4500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_pickaxe.png"><p>Pico Diamante</p><p class="price">$750</p><span class="tooltip">Herramienta minera</span><button onclick="add('Pico Diamante',4800)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_axe.png"><p>Hacha Diamante</p><p class="price">$750</p><span class="tooltip">Herramienta madera</span><button onclick="add('Hacha Diamante',4700)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/trident.png"><p>Tridente</p><p class="price">$6600</p><span class="tooltip">Arma arrojadiza</span><button onclick="add('Tridente',6000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/mace.png"><p>Maza</p><p class="price">$7500</p><span class="tooltip">Arma pesada</span><button onclick="add('Maza',6500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/bow.png"><p>Arco</p><p class="price">$600</p><span class="tooltip">Arma ranged</span><button onclick="add('Arco',3000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/arrow.png"><p>Flechas x64</p><p class="price">$500 (stack)</p><span class="tooltip">Munición para arco</span><button onclick="add('Flechas x64',2000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/shield.png"><p>Escudo</p><p class="price">$550</p><span class="tooltip">Defensa</span><button onclick="add('Escudo',2500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/elytra.png"><p>Elytra</p><p class="price">$7000</p><span class="tooltip">Vuelo</span><button onclick="add('Elytra',10000)">Agregar</button></div>
+</div>
+<div id="recommendations">
+<h3>Items Recomendados</h3>
+<div class="grid">
+<div class="item"><img src="https://minecraftitemids.com/item/64/golden_apple.png"><p>Manzana Dorada</p><p class="price">$1500</p><button onclick="add('Manzana Dorada',1500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/totem_of_undying.png"><p>Totem of Undying</p><p class="price">$2000</p><button onclick="add('Totem of Undying',2000)">Agregar</button></div>
+</div>
+</div>
+</section>
+<!-- MINERALES -->
+<section id="minerals" class="container" style="display: none;">
+<h2>⛏️ Minerales</h2>
+<div class="grid">
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond.png"><p>Diamantes (x16 por stack)</p><p class="price">$3000 por stack</p><select id="qty_diamond"><option value="1">1 stack</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select><span class="tooltip">Material raro</span><button onclick="addQty('Diamantes',3000, 'qty_diamond')">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/emerald.png"><p>Esmeraldas (x16 por stack)</p><p class="price">$2500 por stack</p><select id="qty_emerald"><option value="1">1 stack</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select><span class="tooltip">Para villager trades</span><button onclick="addQty('Esmeraldas',2500, 'qty_emerald')">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/netherite_ingot.png"><p>Netherite Ingot (x1 por unidad)</p><p class="price">$3500 por unidad</p><select id="qty_netherite"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select><span class="tooltip">Upgrade gear</span><button onclick="addQty('Netherite Ingot',3500, 'qty_netherite')">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/gold_ingot.png"><p>Oro (x32 por stack)</p><p class="price">$2250 por stack</p><select id="qty_gold"><option value="1">1 stack</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select><span class="tooltip">Para crafts</span><button onclick="addQty('Oro',2250, 'qty_gold')">Agregar</button></div>
+</div>
+<div id="recommendations">
+<h3>Items Recomendados</h3>
+<div class="grid">
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_pickaxe.png"><p>Pico Diamante</p><p class="price">$600</p><button onclick="add('Pico Diamante',600)">Agregar</button></div>
+</div>
+</div>
+</section>
+<!-- LIBROS -->
+<section id="books" class="container" style="display: none;">
+<h2>📘 Libros Encantados</h2>
+<div class="grid">
+<script>
+const books=[
+["Protección IV",3000],["Filo V",1500],["Irrompibilidad III",1500],
+["Reparación",1500],
+["Eficiencia V",1500],["Fortuna III",1500],["Toque de Seda",1500],
+["Poder V",1500],["Empuje II",1500],["Aspecto Ígneo II",1500],
+["Respiración III",2000],["Afinidad Acuática",1800],
+["Caída de Pluma IV",1500],["Velocidad del Alma III",1500]
+];
+document.write(books.map(b=>`
+<div class="item">
+<img src="https://minecraftitemids.com/item/64/enchanted_book.png">
+<p>${b[0]}</p>
+<p class="price">$${b[1]}</p>
+<span class="tooltip">Encantamiento: ${b[0]}</span>
+<button onclick="add('Libro ${b[0]}',${b[1]})">Agregar</button>
+</div>`).join(""));
+</script>
+</div>
+<div id="recommendations">
+<h3>Items Recomendados</h3>
+<div class="grid">
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_sword.png"><p>Espada Diamante</p><p class="price">$700</p><button onclick="add('Espada Diamante',700)">Agregar</button></div>
+</div>
+</div>
+</section>
+<!-- KITS EN SHULKERS -->
+<section id="kits" class="container" style="display: none;">
+<h2>📦 Kits en Shulkers</h2>
+<div class="grid">
+<div class="item" onclick="openModal('combate')"><img src="https://minecraftitemids.com/item/64/red_shulker_box.png"><p>Shulker Combate</p><p class="price">$7000</p><span class="tooltip">Kit para PVP</span></div>
+<div class="item" onclick="openModal('construccion')"><img src="https://minecraftitemids.com/item/64/blue_shulker_box.png"><p>Shulker Construcción</p><p class="price">$6000</p><span class="tooltip">Kit para build</span></div>
+<div class="item" onclick="openModal('explosivo')"><img src="https://minecraftitemids.com/item/64/orange_shulker_box.png"><p>Shulker Explosivo</p><p class="price">$2000</p><span class="tooltip">Kit TNT</span></div>
+<div class="item" onclick="openModal('granjero')"><img src="https://minecraftitemids.com/item/64/green_shulker_box.png"><p>Shulker Granjero</p><p class="price">$1000</p><span class="tooltip">Kit farming</span></div>
+<div class="item" onclick="openModal('supervivencia')"><img src="https://minecraftitemids.com/item/64/yellow_shulker_box.png"><p>Shulker Supervivencia OP</p><p class="price">$9000</p><span class="tooltip">Kit survival</span></div>
+<div class="item" onclick="openModal('inmortal')"><img src="https://minecraftitemids.com/item/64/purple_shulker_box.png"><p>Shulker Inmortal</p><p class="price">$5000</p><span class="tooltip">Kit inmortal</span></div>
+<div class="item" onclick="openModal('base')"><img src="https://minecraftitemids.com/item/64/cyan_shulker_box.png"><p>Shulker Base OP</p><p class="price">$4505</p><span class="tooltip">Kit base</span></div>
+<div class="item" onclick="openModal('minero')"><img src="https://minecraftitemids.com/item/64/brown_shulker_box.png"><p>Shulker Minero</p><p class="price">$3400</p><span class="tooltip">Kit mining</span></div>
+</div>
+<div id="recommendations">
+<h3>Items Recomendados</h3>
+<div class="grid">
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_pickaxe.png"><p>Pico Diamante</p><p class="price">$600</p><button onclick="add('Pico Diamante',600)">Agregar</button></div>
+</div>
+</div>
+</section>
+<!-- COMIDA -->
+<section id="food" class="container" style="display: none;">
+<h2>🍗 Comida y Cultivos</h2>
+<div class="grid">
+<div class="item"><img src="https://minecraftitemids.com/item/64/golden_apple.png"><p>Manzana Dorada</p><p class="price">$1500</p><span class="tooltip">Regeneración</span><button onclick="add('Manzana Dorada',1500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/golden_carrot.png"><p>Zanahoria Dorada x64</p><p class="price">$1500</p><span class="tooltip">Mejor comida</span><button onclick="add('Zanahoria Dorada x64',1500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/cooked_beef.png"><p>Carne Cocida x64</p><p class="price">$700</p><span class="tooltip">Comida básica</span><button onclick="add('Carne Cocida x64',700)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/wheat_seeds.png"><p>Semillas de Trigo x64</p><p class="price">$250</p><span class="tooltip">Para cultivar trigo</span><button onclick="add('Semillas de Trigo x64',250)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/carrot.png"><p>Zanahorias x64</p><p class="price">$500</p><span class="tooltip">Cultivo comestible</span><button onclick="add('Zanahorias x64',500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/potato.png"><p>Patatas x64</p><p class="price">$500</p><span class="tooltip">Cultivo comestible</span><button onclick="add('Patatas x64',500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/beetroot_seeds.png"><p>Semillas de Remolacha x64</p><p class="price">$250</p><span class="tooltip">Para cultivar remolacha</span><button onclick="add('Semillas de Remolacha x64',250)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/pumpkin_seeds.png"><p>Semillas de Calabaza x64</p><p class="price">$500</p><span class="tooltip">Para cultivar calabazas</span><button onclick="add('Semillas de Calabaza x64',250)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/melon_seeds.png"><p>Semillas de Melón x64</p><p class="price">$500</p><span class="tooltip">Para cultivar melones</span><button onclick="add('Semillas de Melón x64',250)">Agregar</button></div>
+</div>
+<div id="recommendations">
+<h3>Items Recomendados</h3>
+<div class="grid">
+<div class="item"><img src="https://minecraftitemids.com/item/64/totem_of_undying.png"><p>Totem of Undying</p><p class="price">$8000</p><button onclick="add('Totem of Undying',8000)">Agregar</button></div>
+</div>
+</div>
+</section>
+<!-- BLOQUES -->
+<section id="blocks" class="container" style="display: none;">
+<h2>🧱 Bloques</h2>
+<div class="grid">
+<div class="item"><img src="https://minecraftitemids.com/item/64/oak_planks.png"><p>Tablas de Roble x64</p><p class="price">$1000</p><span class="tooltip">Bloque de madera</span><button onclick="add('Tablas de Roble x64',1000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/stone.png"><p>Piedra x64</p><p class="price">$800</p><span class="tooltip">Bloque básico</span><button onclick="add('Piedra x64',800)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/beacon.png"><p>Beacon</p><p class="price">$10000</p><span class="tooltip">Bloque de efectos</span><button onclick="add('Beacon',10000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/dirt.png"><p>Tierra x64</p><p class="price">$500</p><span class="tooltip">Bloque base</span><button onclick="add('Tierra x64',500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/grass_block.png"><p>Bloque de Hierba x64</p><p class="price">$600</p><span class="tooltip">Bloque natural</span><button onclick="add('Bloque de Hierba x64',600)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/cobblestone.png"><p>Piedra Labrada x64</p><p class="price">$700</p><span class="tooltip">Bloque minado</span><button onclick="add('Piedra Labrada x64',700)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/bedrock.png"><p>Bedrock</p><p class="price">$20000</p><span class="tooltip">Indestructible</span><button onclick="add('Bedrock',2000000000000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/sand.png"><p>Arena x64</p><p class="price">$600</p><span class="tooltip">Bloque desierto</span><button onclick="add('Arena x64',600)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/gravel.png"><p>Grava x64</p><p class="price">$600</p><span class="tooltip">Bloque caible</span><button onclick="add('Grava x64',600)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/gold_ore.png"><p>Mena de Oro x64</p><p class="price">$2000</p><span class="tooltip">Fuente de oro</span><button onclick="add('Mena de Oro x64',2000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/iron_ore.png"><p>Mena de Hierro x64</p><p class="price">$1500</p><span class="tooltip">Fuente de hierro</span><button onclick="add('Mena de Hierro x64',1500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/coal_ore.png"><p>Mena de Carbón x64</p><p class="price">$1000</p><span class="tooltip">Fuente de carbón</span><button onclick="add('Mena de Carbón x64',1000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/oak_log.png"><p>Tronco de Roble x64</p><p class="price">$1200</p><span class="tooltip">Madera de roble</span><button onclick="add('Tronco de Roble x64',1200)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/spruce_log.png"><p>Tronco de Abeto x64</p><p class="price">$1200</p><span class="tooltip">Madera de abeto</span><button onclick="add('Tronco de Abeto x64',1200)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/birch_log.png"><p>Tronco de Abedul x64</p><p class="price">$1200</p><span class="tooltip">Madera de abedul</span><button onclick="add('Tronco de Abedul x64',1200)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/jungle_log.png"><p>Tronco de Jungla x64</p><p class="price">$1200</p><span class="tooltip">Madera de jungla</span><button onclick="add('Tronco de Jungla x64',1200)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/acacia_log.png"><p>Tronco de Acacia x64</p><p class="price">$1200</p><span class="tooltip">Madera de acacia</span><button onclick="add('Tronco de Acacia x64',1200)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/dark_oak_log.png"><p>Tronco de Roble Oscuro x64</p><p class="price">$1200</p><span class="tooltip">Madera oscura</span><button onclick="add('Tronco de Roble Oscuro x64',1200)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/oak_leaves.png"><p>Hojas de Roble x64</p><p class="price">$800</p><span class="tooltip">Hojas decorativas</span><button onclick="add('Hojas de Roble x64',800)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/sponge.png"><p>Esponja x64</p><p class="price">$3000</p><span class="tooltip">Absorbe agua</span><button onclick="add('Esponja x64',3000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/glass.png"><p>Vidrio x64</p><p class="price">$1000</p><span class="tooltip">Bloque transparente</span><button onclick="add('Vidrio x64',1000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/lapis_ore.png"><p>Mena de Lapislázuli x64</p><p class="price">$1500</p><span class="tooltip">Para encantamientos</span><button onclick="add('Mena de Lapislázuli x64',1500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/dispenser.png"><p>Dispensador</p><p class="price">$2500</p><span class="tooltip">Lanza items</span><button onclick="add('Dispensador',2500)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/sandstone.png"><p>Arenisca x64</p><p class="price">$900</p><span class="tooltip">Bloque desierto</span><button onclick="add('Arenisca x64',900)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/note_block.png"><p>Bloque de Nota</p><p class="price">$2000</p><span class="tooltip">Reproduce sonidos</span><button onclick="add('Bloque de Nota',2000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/powered_rail.png"><p>Rieles Eléctricos x64</p><p class="price">$1800</p><span class="tooltip">Para minecarts</span><button onclick="add('Rieles Eléctricos x64',1800)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/detector_rail.png"><p>Rieles Detectores x64</p><p class="price">$1800</p><span class="tooltip">Detecta minecarts</span><button onclick="add('Rieles Detectores x64',1800)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/sticky_piston.png"><p>Pistón Pegajoso</p><p class="price">$3000</p><span class="tooltip">Mueve bloques</span><button onclick="add('Pistón Pegajoso',3000)">Agregar</button></div>
+<div class="item"><img src="https://minecraftitemids.com/item/64/cobweb.png"><p>Telaraña x64</p><p class="price">$1500</p><span class="tooltip">Ralentiza movimiento</span><button onclick="add('Telaraña x64',1500)">Agregar</button></div>
+</div>
+<div id="recommendations">
+<h3>Items Recomendados</h3>
+<div class="grid">
+<div class="item"><img src="https://minecraftitemids.com/item/64/diamond_pickaxe.png"><p>Pico Diamante</p><p class="price">$4800</p><button onclick="add('Pico Diamante',4800)">Agregar</button></div>
+</div>
+</div>
+</section>
+<!-- MODALS -->
+<div id="modal_combate" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('combate')">&times;</span>
+    <h2>Shulker Combate</h2>
+    <p class="price">$20000 ARS</p>
+    <div class="modal-grid">
+      <img src="https://minecraftitemids.com/item/64/netherite_helmet.png">
+      <img src="https://minecraftitemids.com/item/64/netherite_chestplate.png">
+      <img src="https://minecraftitemids.com/item/64/netherite_leggings.png">
+      <img src="https://minecraftitemids.com/item/64/netherite_boots.png">
+      <img src="https://minecraftitemids.com/item/64/netherite_sword.png">
+      <img src="https://minecraftitemids.com/item/64/bow.png">
+      <img src="https://minecraftitemids.com/item/64/arrow.png">
+    </div>
+    <button class="buy" onclick="add('Shulker Combate',20000);closeModal('combate')">Comprar</button>
+  </div>
+</div>
+<div id="modal_construccion" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('construccion')">&times;</span>
+    <h2>Shulker Construcción</h2>
+    <p class="price">$10000 ARS</p>
+    <div class="modal-grid">
+      <img src="https://minecraftitemids.com/item/64/diamond_pickaxe.png">
+      <img src="https://minecraftitemids.com/item/64/diamond_shovel.png">
+      <img src="https://minecraftitemids.com/item/64/diamond_axe.png">
+      <img src="https://minecraftitemids.com/item/64/oak_planks.png">
+    </div>
+    <button class="buy" onclick="add('Shulker Construcción',10000);closeModal('construccion')">Comprar</button>
+  </div>
+</div>
+<div id="modal_explosivo" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('explosivo')">&times;</span>
+    <h2>Shulker Explosivo</h2>
+    <p class="price">$8000 ARS</p>
+    <div class="modal-grid">
+      <img src="https://minecraftitemids.com/item/64/tnt.png">
+      <img src="https://minecraftitemids.com/item/64/flint_and_steel.png">
+      <img src="https://minecraftitemids.com/item/64/redstone.png">
+    </div>
+    <button class="buy" onclick="add('Shulker Explosivo',8000);closeModal('explosivo')">Comprar</button>
+  </div>
+</div>
+<div id="modal_granjero" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('granjero')">&times;</span>
+    <h2>Shulker Granjero</h2>
+    <p class="price">$5000 ARS</p>
+    <div class="modal-grid">
+      <img src="https://minecraftitemids.com/item/64/wheat_seeds.png">
+      <img src="https://minecraftitemids.com/item/64/bucket.png">
+      <img src="https://minecraftitemids.com/item/64/bone_meal.png">
+      <img src="https://minecraftitemids.com/item/64/cooked_beef.png">
+    </div>
+    <button class="buy" onclick="add('Shulker Granjero',5000);closeModal('granjero')">Comprar</button>
+  </div>
+</div>
+<div id="modal_supervivencia" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('supervivencia')">&times;</span>
+    <h2>Shulker Supervivencia OP</h2>
+    <p class="price">$15000 ARS</p>
+    <div class="modal-grid">
+      <img src="https://minecraftitemids.com/item/64/golden_apple.png">
+      <img src="https://minecraftitemids.com/item/64/potion.png">
+      <img src="https://minecraftitemids.com/item/64/totem_of_undying.png">
+    </div>
+    <button class="buy" onclick="add('Shulker Supervivencia OP',15000);closeModal('supervivencia')">Comprar</button>
+  </div>
+</div>
+<div id="modal_inmortal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('inmortal')">&times;</span>
+    <h2>Shulker Inmortal</h2>
+    <p class="price">$18000 ARS</p>
+    <div class="modal-grid">
+      <img src="https://minecraftitemids.com/item/64/elytra.png">
+      <img src="https://minecraftitemids.com/item/64/totem_of_undying.png">
+      <img src="https://minecraftitemids.com/item/64/firework_rocket.png">
+    </div>
+    <button class="buy" onclick="add('Shulker Inmortal',18000);closeModal('inmortal')">Comprar</button>
+  </div>
+</div>
+<div id="modal_base" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('base')">&times;</span>
+    <h2>Shulker Base OP</h2>
+    <p class="price">$25000 ARS</p>
+    <div class="modal-grid">
+      <img src="https://minecraftitemids.com/item/64/beacon.png">
+      <img src="https://minecraftitemids.com/item/64/conduit.png">
+      <img src="https://minecraftitemids.com/item/64/ender_chest.png">
+      <img src="https://minecraftitemids.com/item/64/shulker_box.png">
+    </div>
+    <button class="buy" onclick="add('Shulker Base OP',25000);closeModal('base')">Comprar</button>
+  </div>
+</div>
+<div id="modal_minero" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('minero')">&times;</span>
+    <h2>Shulker Minero</h2>
+    <p class="price">$7000 ARS</p>
+    <div class="modal-grid">
+      <img src="https://minecraftitemids.com/item/64/diamond_pickaxe.png">
+      <img src="https://minecraftitemids.com/item/64/torch.png">
+      <img src="https://minecraftitemids.com/item/64/iron_ingot.png">
+      <img src="https://minecraftitemids.com/item/64/lava_bucket.png">
+    </div>
+    <button class="buy" onclick="add('Shulker Minero',7000);closeModal('minero')">Comprar</button>
+  </div>
+</div>
+<!-- NUEVO MODAL PARA INSTRUCCIONES DE PAGO -->
+<div id="modal_payment" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closePaymentModal()">&times;</span>
+    <h2>Instrucciones de Pago</h2>
+    <p>Total a pagar: <span id="payment_total"></span> ARS</p>
+    <p>Para completar tu compra para <span id="payment_nick"></span>, sigue estos pasos:</p>
+    <ol>
+      <li>Transferir el dinero correspondiente al siguiente alias: <span id="alias">linosc.mp</span> <button class="copy-btn" onclick="copyToClipboard('linosc.mp')">Copiar Alias</button></li>
+      <li>Mandar el comprobante de la compra al número de WhatsApp: 3795072161 <a href="https://wa.me/543795072161" target="_blank" class="wa-link">Enviar por WhatsApp</a></li>
+      <li>Una vez que la compra haya sido aceptada, deberás viajar o ser telepeado a las siguientes coordenadas donde te atenderá el vendedor y te dará tus cosas. (Coordenadas: [especificar coordenadas, ej. x=0 y=64 z=0])</li>
+    </ol>
+    <div id="payment_confirmation">
+      <label><input type="checkbox" id="confirm_checkbox"> He seguido los pasos y enviado el comprobante</label>
+    </div>
+    <button class="buy" onclick="confirmPayment()" disabled id="confirm_btn">Pago Realizado</button>
+  </div>
+</div>
+<!-- CARRITO -->
+<div id="cart">
+  <button id="closeCart" onclick="toggleCart()">Cerrar Carrito</button>
+  <div id="cartItems"></div>
+  <p id="total" class="total">Total: $0</p>
+  <button class="buy" onclick="buyAll()">Comprar Todo</button>
+</div>
+<div id="toast">Item agregado!</div>
+<footer>
+  <p>© 2026 Jovenes Tecnicos - corrientes yiyu</p>
+</footer>
+<script>
+let cart = JSON.parse(localStorage.getItem('cart')) || [];
+let total = parseInt(localStorage.getItem('total')) || 0;
+let nick = localStorage.getItem('nick') || '';
+if (nick) {
+  enterStore();
+}
+function enterStore() {
+  nick = document.getElementById('loginNick').value.trim() || nick;
+  if (nick === '') {
+    alert('Ingrese su nickname para continuar');
+    return;
+  }
+  localStorage.setItem('nick', nick);
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('storeHeader').style.display = 'block';
+  document.getElementById('nav').style.display = 'flex';
+  document.getElementById('openCart').style.display = 'block';
+  document.getElementById('welcome').innerText = `Bienvenido, ${nick}!`;
+  show('combat');
+  updateCart();
+}
+function show(section) {
+  document.querySelectorAll('.container').forEach(c => c.style.display = 'none');
+  document.getElementById(section).style.display = 'block';
+}
+function add(name, price) {
+  cart.push({name, price});
+  total += price;
+  saveCart();
+  updateCart();
+  showToast('Item agregado!');
+  const btn = event.target;
+  btn.classList.add('added', 'animate__animated', 'animate__bounce');
+  setTimeout(() => btn.classList.remove('added', 'animate__animated', 'animate__bounce'), 500);
+}
+function addQty(name, price, qtyId) {
+  let qty = parseInt(document.getElementById(qtyId).value);
+  let itemName = `${name} x${qty}`;
+  let itemPrice = price * qty;
+  cart.push({name: itemName, price: itemPrice});
+  total += itemPrice;
+  saveCart();
+  updateCart();
+  showToast('Item agregado!');
+  const btn = event.target;
+  btn.classList.add('added', 'animate__animated', 'animate__bounce');
+  setTimeout(() => btn.classList.remove('added', 'animate__animated', 'animate__bounce'), 500);
+}
+function removeFromCart(index) {
+  total -= cart[index].price;
+  cart.splice(index, 1);
+  saveCart();
+  updateCart();
+}
+function updateCart() {
+  let itemsDiv = document.getElementById('cartItems');
+  itemsDiv.innerHTML = '';
+  cart.forEach((item, index) => {
+    let div = document.createElement('div');
+    div.className = 'cart-item';
+    div.innerHTML = `${item.name} - $${item.price} <span class="remove" onclick="removeFromCart(${index})">X</span>`;
+    itemsDiv.appendChild(div);
+  });
+  document.getElementById('total').innerText = `Total: $${total}`;
+  document.getElementById('cartBadge').innerText = cart.length;
+}
+function toggleCart() {
+  document.getElementById('cart').classList.toggle('open');
+}
+function buyAll() {
+  if (cart.length === 0) {
+    alert('El carrito está vacío');
+    return;
+  }
+  document.getElementById('payment_total').innerText = total;
+  document.getElementById('payment_nick').innerText = nick;
+  const modal = document.getElementById('modal_payment');
+  modal.classList.add('show');
+  document.getElementById('confirm_btn').disabled = true;
+  document.getElementById('confirm_checkbox').checked = false;
+}
+function saveCart() {
+  localStorage.setItem('cart', JSON.stringify(cart));
+  localStorage.setItem('total', total);
+}
+function resetCart() {
+  cart = [];
+  total = 0;
+  saveCart();
+  updateCart();
+}
+function closePaymentModal() {
+  const modal = document.getElementById('modal_payment');
+  modal.classList.remove('show');
+  setTimeout(() => {
+    modal.style.display = 'none';
+  }, 300);
+}
+function confirmPayment() {
+  alert('Gracias por confirmar el pago. Espera la validación y dirígete a las coordenadas indicadas.');
+  closePaymentModal();
+  resetCart();
+}
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    alert('Alias copiado al portapapeles: ' + text);
+  }).catch(err => {
+    alert('Error al copiar: ' + err);
+  });
+}
+document.getElementById('confirm_checkbox').addEventListener('change', function() {
+  document.getElementById('confirm_btn').disabled = !this.checked;
+});
+function openModal(id) {
+  const modal = document.getElementById(`modal_${id}`);
+  modal.classList.add('show');
+}
+function closeModal(id) {
+  const modal = document.getElementById(`modal_${id}`);
+  modal.classList.remove('show');
+  setTimeout(() => {
+    modal.style.display = 'none';
+  }, 300);
+}
+// Cerrar modal si se clickea fuera
+window.onclick = function(event) {
+  if (event.target.classList.contains('modal')) {
+    event.target.classList.remove('show');
+    setTimeout(() => {
+      event.target.style.display = 'none';
+    }, 300);
+  }
+  if (event.target.tagName === 'IMG') {
+    event.target.classList.toggle('zoomed');
+  }
+}
+function searchItems() {
+  let input = document.getElementById('searchInput').value.toLowerCase();
+  let items = document.querySelectorAll('.item');
+  items.forEach(item => {
+    let text = item.innerText.toLowerCase();
+    item.style.display = text.includes(input) ? '' : 'none';
+  });
+}
+function toggleTheme() {
+  document.body.classList.toggle('light-mode');
+  const btn = document.getElementById('themeToggle');
+  btn.innerText = document.body.classList.contains('light-mode') ? '🌙' : '☀️';
+}
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.innerText = message;
+  toast.style.display = 'block';
+  setTimeout(() => toast.style.display = 'none', 2000);
+}
+</script>
+</body>
+</html>
